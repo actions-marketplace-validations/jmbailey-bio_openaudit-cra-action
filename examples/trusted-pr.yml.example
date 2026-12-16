@@ -1,0 +1,35 @@
+# Review example only. Keep out of .github/workflows until separately approved.
+name: OpenAudit CRA Dependency Triage
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions: {}
+concurrency:
+  group: openaudit-review-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ vars.OPENAUDIT_REVIEW_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false && !endsWith(github.actor, '[bot]') && !endsWith(github.event.pull_request.user.login, '[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Scan static files without running contributor code
+        id: review
+        uses: jmbailey-bio/openaudit-cra-action@759b3bbcd94f4b6d6299934e13c5105d6d8eae43
+        with:
+          sticky-comment: 'true'
+          upload-sarif: 'false'
+      - name: Upload a completed report even when the policy gate failed
+        if: ${{ always() && !cancelled() && steps.review.outputs.sarif != '' && (steps.review.outputs.gate == 'pass' || steps.review.outputs.gate == 'fail') }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: ${{ steps.review.outputs.sarif }}
+          category: openaudit-cra

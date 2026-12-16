@@ -57,3 +57,17 @@ The current directory defines one project. The scanner ignores common credential
 Findings and severity come first. The folded trace shows counts and gate reasons, with no source snippets or customer identifiers. One footer can cover a single plan or the two-Team bundle. Paid context suppresses it. Only the trusted, opted-in reporter adds one [Polar Checkout Link](https://polar.sh/docs/features/checkout/links). A single product gets its plan selector. A combined review gets the Cloud Bundle. Paid status on either review hides the footer for that commit. Generic summaries and local scans have no checkout link. The footer adds only `utm_source=gh_action&utm_medium=pr_comment`. Customer emails, sessions, discounts and caller-provided URLs are ineligible on a PR. Never use an unverified link.
 
 Follow [GitHub's secure use guidance](https://docs.github.com/en/actions/reference/security/secure-use) and verify the local SHA against the approved upstream before enabling a hosted job.
+
+## Reviewed source example
+
+The caller shown here uses the composite's built-in guarded upload. The template instead disables the built-in upload and calls the uploader once after the composite. Use only one upload path. Use a trusted, same-repository job with the permissions above and no checkout credential persistence. If both Actions report on a PR, put them in the same serialized job.
+
+~~~yaml
+- id: review
+  uses: jmbailey-bio/openaudit-cra-action@759b3bbcd94f4b6d6299934e13c5105d6d8eae43
+  with:
+    sticky-comment: 'true'
+    upload-sarif: 'true'
+~~~
+
+The pin above identifies the reviewed runtime. The documentation commit adds no runtime changes. The [inactive template](examples/trusted-pr.yml.example) pins checkout to [its reviewed v6 reference](https://github.com/actions/checkout/blob/d23441a48e516b6c34aea4fa41551a30e30af803/action.yml). Both the composite and the template pin the [SARIF uploader](https://github.com/github/codeql-action/blob/536ab0cf61cdc964bbc218ac93b5274e7c297b2c/upload-sarif/action.yml) to the same commit.
