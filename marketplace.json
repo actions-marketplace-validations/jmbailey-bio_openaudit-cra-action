@@ -1,0 +1,21 @@
+{
+  "categories": [
+    "Security",
+    "Code quality"
+  ],
+  "display_name": "OpenAudit CRA Dependency Triage",
+  "keywords": [
+    "eu-cra",
+    "cra-article-14",
+    "tr-03183",
+    "cyclonedx-1.6",
+    "cisa-kev",
+    "openvex",
+    "csaf-2.0",
+    "sarif",
+    "sbom-validation",
+    "osv-scanner"
+  ],
+  "name": "openaudit-cra-action",
+  "status": "Listing metadata. Keywords do not assert compliance or integrations."
+}

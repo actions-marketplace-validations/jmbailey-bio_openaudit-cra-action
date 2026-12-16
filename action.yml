@@ -1,0 +1,89 @@
+name: "OpenAudit CRA Dependency Triage"
+description: "Review a software inventory against known exploitation evidence. Return a KEV gate, finding counts and SARIF."
+branding:
+  icon: shield
+  color: purple
+inputs:
+  sbom-file:
+    description: "Local BSI inventory mode. Workspace relative path. Catalog access, upload and PR comments disabled."
+    required: false
+    default: ""
+  public-catalogs:
+    description: "On future hosted GitHub runs auto reads fixed public KEV and OSV bulk feeds if no ready snapshot. Use offline to prohibit."
+    required: false
+    default: "auto"
+  upload-sarif:
+    description: "Opt into native SARIF for an eligible same-repository PR with security-events write."
+    required: false
+    default: "false"
+  sticky-comment:
+    description: "Opt into one serialized, bot-owned PR comment with pull-requests write."
+    required: false
+    default: "false"
+  paid-context:
+    description: "Suppress the one-line upgrade note. Pass a boolean only. Never pass a customer license key, token or password."
+    required: false
+    default: "false"
+outputs:
+  inventory:
+    description: "Path to local BSI and separate CISA results in inventory mode."
+    value: ${{ steps.audit.outputs.inventory }}
+  cisa-observed:
+    description: "Field presence count out of 17 in inventory mode."
+    value: ${{ steps.audit.outputs.cisa-observed }}
+  sarif:
+    description: "Bounded SARIF path under RUNNER_TEMP."
+    value: ${{ steps.audit.outputs.sarif }}
+  grade:
+    description: "A, B, C, D or F."
+    value: ${{ steps.audit.outputs.grade }}
+  findings:
+    description: "Count across all assessed rows before SARIF truncation."
+    value: ${{ steps.audit.outputs.findings }}
+  blocking:
+    description: "Number of findings that trip the Free gate."
+    value: ${{ steps.audit.outputs.blocking }}
+  gate:
+    description: "pass or fail. An incomplete assessment returns neither."
+    value: ${{ steps.audit.outputs.gate }}
+runs:
+  using: "composite"
+  steps:
+    - name: Review static data only
+      id: audit
+      shell: bash
+      env:
+        OA_SBOM_FILE: ${{ inputs.sbom-file }}
+        OA_PUBLIC_CATALOGS: ${{ inputs.public-catalogs }}
+        OA_PAID_CONTEXT: ${{ inputs.paid-context }}
+        OA_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        OA_FORK: ${{ toJSON(github.event.pull_request.head.repo.fork) }}
+        OA_HEAD: ${{ github.event.pull_request.head.sha }}
+        OA_PR: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        exec python3 -IBS "$GITHUB_ACTION_PATH/run.py" scan
+    - name: Refresh the trusted PR summary
+      if: ${{ steps.audit.outputs.eligible == 'true' && inputs.sticky-comment == 'true' }}
+      shell: bash
+      env:
+        OA_REPORT_TOKEN: ${{ github.token }}
+        OA_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        OA_FORK: ${{ toJSON(github.event.pull_request.head.repo.fork) }}
+        OA_HEAD: ${{ github.event.pull_request.head.sha }}
+        OA_PR: ${{ github.event.pull_request.number }}
+        OA_RESULT: ${{ steps.audit.outputs.result_dir }}
+        OA_SUPPRESS: ${{ steps.audit.outputs.suppress }}
+      run: |
+        set -euo pipefail
+        exec python3 -IBS "$GITHUB_ACTION_PATH/run.py" comment
+    - name: Native SARIF handoff
+      if: ${{ always() && !cancelled() && steps.audit.outputs.eligible == 'true' && inputs.upload-sarif == 'true' && steps.audit.outputs.sarif != '' }}
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+      with:
+        sarif_file: ${{ steps.audit.outputs.sarif }}
+        category: openaudit-cra
+    - name: Enforce policy after reports
+      if: ${{ !cancelled() && steps.audit.outputs.gate != 'pass' }}
+      shell: bash
+      run: exit 1
