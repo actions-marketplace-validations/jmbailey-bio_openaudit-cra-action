@@ -52,7 +52,15 @@ The summary can display relative paths or package names. Review exposure before 
 
 The current directory defines one project. The scanner ignores common credential and dependency trees, rejects links and partially read files and bounds depth, input count and bytes. Unsupported inputs, missing evidence, or a failed check stop the step. A successful static review applies to the supported files only. The tool does not issue legal findings or guarantee safety.
 
-## Review conversion
+## Step summary and quiet mode
+
+On this revision, completed Free scans include one [plan and procurement note](https://github.com/jmbailey-bio/openaudit-cra/blob/main/PROCUREMENT.md) below the findings. It adds no request or tracking parameter. Set either `with: {quiet: 'true'}` or `env: {OPENAUDIT_QUIET: 'true'}` on this Action step to hide it and the offer in any enabled PR comment.
+
+A nonempty `OPENAUDIT_LICENSE_KEY` or legacy `POLAR_LICENSE_KEY` also hides the offer. The scanner discards both values. Use the quiet switch instead of passing credentials. Findings, grades, SARIF and policy decisions are unchanged.
+
+The policy step reserves exit code `1` for a failed gate. Missing or incomplete results block with `2`. A missing summary file cannot change the result. These controls apply to the revised source. The older pinned example below predates them.
+
+## Optional PR plan link
 
 Findings and severity come first. The folded trace shows counts and gate reasons, with no source snippets or customer identifiers. One footer can cover a single plan or the two-Team bundle. Paid context suppresses it. Only the trusted, opted-in reporter adds one [Polar Checkout Link](https://polar.sh/docs/features/checkout/links). A single product gets its plan selector. A combined review gets the Cloud Bundle. Paid status on either review hides the footer for that commit. Generic summaries and local scans have no checkout link. The footer adds only `utm_source=gh_action&utm_medium=pr_comment`. Customer emails, sessions, discounts and caller-provided URLs are ineligible on a PR. Never use an unverified link.
 
@@ -70,4 +78,4 @@ The caller shown here uses the composite's built-in guarded upload. The template
     upload-sarif: 'true'
 ~~~
 
-The pin above identifies the reviewed runtime. The documentation commit adds no runtime changes. The [inactive template](examples/trusted-pr.yml.example) pins checkout to [its reviewed v6 reference](https://github.com/actions/checkout/blob/d23441a48e516b6c34aea4fa41551a30e30af803/action.yml). Both the composite and the template pin the [SARIF uploader](https://github.com/github/codeql-action/blob/536ab0cf61cdc964bbc218ac93b5274e7c297b2c/upload-sarif/action.yml) to the same commit.
+The pin above identifies the reviewed runtime. That example pins the earlier runtime and excludes the quiet controls above. The [inactive template](examples/trusted-pr.yml.example) pins checkout to [its reviewed v6 reference](https://github.com/actions/checkout/blob/d23441a48e516b6c34aea4fa41551a30e30af803/action.yml). Both the composite and the template pin the [SARIF uploader](https://github.com/github/codeql-action/blob/536ab0cf61cdc964bbc218ac93b5274e7c297b2c/upload-sarif/action.yml) to the same commit.

@@ -20,6 +20,10 @@ inputs:
     description: "Opt into one serialized, bot-owned PR comment with pull-requests write."
     required: false
     default: "false"
+  quiet:
+    description: "Hide the plan note in step summaries and optional PR comments. Keep all findings."
+    required: false
+    default: "false"
   paid-context:
     description: "Suppress the one-line upgrade note. Pass a boolean only. Never pass a customer license key, token or password."
     required: false
@@ -55,6 +59,7 @@ runs:
       env:
         OA_SBOM_FILE: ${{ inputs.sbom-file }}
         OA_PUBLIC_CATALOGS: ${{ inputs.public-catalogs }}
+        OA_QUIET: ${{ inputs.quiet }}
         OA_PAID_CONTEXT: ${{ inputs.paid-context }}
         OA_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         OA_FORK: ${{ toJSON(github.event.pull_request.head.repo.fork) }}
@@ -86,4 +91,11 @@ runs:
     - name: Enforce policy after reports
       if: ${{ !cancelled() && steps.audit.outputs.gate != 'pass' }}
       shell: bash
-      run: exit 1
+      env:
+        OA_GATE: ${{ steps.audit.outputs.gate }}
+      run: |
+        case "$OA_GATE" in
+          pass) exit 0 ;;
+          fail) exit 1 ;;
+          *) exit 2 ;;
+        esac
